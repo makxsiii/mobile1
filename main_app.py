@@ -6,18 +6,27 @@ from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.textinput import TextInput
 from instructions import *
 from ruffier import *
+from seconds import *
+from kivy.core.window import Window
+
+seagreen_color_window = '#61ffb6'
+Window.clearcolor = seagreen_color_window
+scgr_color_btn = '#80ff82'
 
 class FirstScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        lab = Label(text=txt_instruction, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
-        name = Label(text='Введите имя:', pos_hint={'center_x': 0.5, 'center_y': 0.5})
-        age = Label(text='Введите возраст:', pos_hint={'center_x': 0.5, 'center_y': 0.5})
+        lab = Label(text=txt_instruction, markup = True, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
+        nametxt = '[color=#000000]' + 'Введите имя:' + '[/color]'
+        agetxt = '[color=#000000]' + 'Введите возраст:' + '[/color]'
+        name = Label(text=nametxt, markup = True, pos_hint={'center_x': 0.5, 'center_y': 0.5})
+        age = Label(text=agetxt, markup = True, pos_hint={'center_x': 0.5, 'center_y': 0.5})
         
         self.tiname = TextInput(text='', multiline=False)
         self.tiage = TextInput(text='', multiline=False)  # Убрали global, сделали свойством класса
         
         self.btn = Button(text='Начать', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
+        self.btn.background_color = scgr_color_btn
         self.btn.on_press = self.next
         
         vl = BoxLayout(orientation='vertical')
@@ -47,12 +56,16 @@ class FirstScreen(Screen):
 class SecondScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        lab = Label(text=txt_test1, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
-        res = Label(text='Введите результат:', pos_hint={'center_x': 0.5, 'center_y': 0.5})
+        lab = Label(text=txt_test1, markup = True, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
+        restxt = '[color=#000000]' + 'Введите результат:' + '[/color]'
+        res = Label(text=restxt, markup = True, pos_hint={'center_x': 0.5, 'center_y': 0.5})
         
+        self.next_screen = False
+        self.lbl_sec = Seconds(15)
+        self.lbl_sec.bind(done=self.sec_finished)
         self.tires = TextInput(text='', multiline=False)
-        
-        self.btn = Button(text='Продолжить', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
+        self.tires.set_disabled(True)
+        self.btn = Button(text='Начать', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
         self.btn.on_press = self.next
         
         vl = BoxLayout(orientation='vertical')
@@ -62,20 +75,30 @@ class SecondScreen(Screen):
         vl.add_widget(lab)
         vl.add_widget(hl)
         vl.add_widget(self.btn)
+        vl.add_widget(self.lbl_sec)
         self.add_widget(vl)
 
+    def sec_finished(self, *args):
+        self.next_screen = True
+        self.tires.set_disabled(False)
+        self.btn.set_disabled(False)
+        self.btn.text = 'Продолжить'
+
     def next(self):
-        try:
+        if not self.next_screen:
+            self.btn.set_disabled(True)
+            self.lbl_sec.start()
+        else:
             self.manager.P1 = int(self.tires.text)
             self.manager.current = 'thirst'
-        except ValueError:
-            print("Ошибка: введите число!")
+
+    
 
 
 class ThirstScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        lab = Label(text=txt_sits, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
+        lab = Label(text=txt_sits, markup = True, size_hint=(.9, .9), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='left')
         self.btn = Button(text='Продолжить', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
         self.btn.on_press = self.next
         
@@ -91,16 +114,23 @@ class ThirstScreen(Screen):
 class FourthScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        lab = Label(text=txt_test3)
-        res = Label(text='Результат:')
+        lab = Label(text=txt_test3, markup = True)
+        res = Label(text='Результат:', markup = True)
         resrelax = Label(text='Результат после отдыха:')
-        
+        self.stage = 0
+        self.next_screen = False
+        self.lbl_sec = Seconds(15)
+        self.lbl_sec.bind(done=self.sec_finished)        
         self.tires1 = TextInput(text='', multiline=False)
         self.tiresrelax = TextInput(text='', multiline=False)
+        self.tires1.set_disabled(True)
+        self.tiresrelax.set_disabled(True)
         
-        self.btn = Button(text='Завершить', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
+        self.btn = Button(text='Начать', size_hint=(.2, .2), pos_hint={'center_x': 0.5, 'center_y': 0.5}, halign='center')
         self.btn.on_press = self.next
         
+        self.relb = Label(text='Отдыхайте')
+
         vl = BoxLayout(orientation='vertical')
         hl1 = BoxLayout(size_hint=(0.8, None), height='30sp')
         hl2 = BoxLayout(size_hint=(0.8, None), height='30sp')
@@ -114,21 +144,45 @@ class FourthScreen(Screen):
         vl.add_widget(hl1)
         vl.add_widget(hl2)
         vl.add_widget(self.btn)
+        vl.add_widget(self.relb)
+        vl.add_widget(self.lbl_sec)
         self.add_widget(vl)
 
+    def sec_finished(self, *args):
+        if self.lbl_sec.done:
+            if self.stage == 0:
+                self.stage = 1
+                self.relb.text = 'Отдыхайте'
+                self.lbl_sec.restart(30)
+                self.tires1.set_disabled(False)
+            elif self.stage == 1:
+                self.stage = 2
+                self.relb.text = 'Считайте пульс'
+                self.lbl_sec.restart(15)
+            elif self.stage == 2:
+                self.tiresrelax.set_disabled(False)
+                self.btn.set_disabled(False)
+                self.btn.text = 'Завершить'
+                self.next_screen = True
     def next(self):
-        try:
+        if not self.next_screen:
+            self.btn.set_disabled(True)
+            self.lbl_sec.start()
+        else:
             self.manager.P2 = int(self.tires1.text)
             self.manager.P3 = int(self.tiresrelax.text)
             self.manager.current = 'fifth'
-        except ValueError:
-            print("Ошибка: введите числа в оба поля!")
+
 
 
 class FifthScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.lab = Label(text='Расчет...', halign='center')
+        self.lab = Label(text='Расчет...', markup = True, halign='center')
+        vl = BoxLayout(orientation='vertical')
+        vl.add_widget(self.lab)
+        self.add_widget(vl)
+    def on_enter(self):
         try:
             P1 = self.manager.P1
             P2 = self.manager.P2
@@ -138,9 +192,7 @@ class FifthScreen(Screen):
             self.lab.text = result_text
         except Exception as e:
             self.lab.text = f"Ошибка при расчете: {e}"
-        vl = BoxLayout(orientation='vertical')
-        vl.add_widget(self.lab)
-        self.add_widget(vl)
+        
 
 
 class Check(App):
